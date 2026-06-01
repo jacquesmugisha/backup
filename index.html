@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard</title>
+    <style>
+        body { font-family: Arial; background: #a988e5; color: #fff; text-align: center; }
+        .box { max-width: 350px; margin: 20px auto; background: #222; padding: 20px; border-radius: 8px; }
+        .card { padding: 12px; margin: 10px 0; border-radius: 5px; font-weight: bold; text-transform: uppercase; }
+        .safe { background: #2e7d32; }
+        .caution { background: #f9a825; color: #000; }
+        .warning { background: #c62828; }
+        .horizon { width: 80px; height: 80px; margin: auto; border-radius: 50%; border: 2px solid #fff; }
+        .day-sky { background: #4fc3f7; }
+        .night-sky { background: #1a237e; }
+        .btn { padding: 8px 16px; margin: 5px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; background: #555; color: #fff; }
+        .btn.active { background: #1565c0; }
+        
+        .log-container { max-width: 600px; margin: 30px auto; background: #1e1e1e; padding: 15px; border-radius: 8px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+        th, td { border: 1px solid #333; padding: 8px; text-align: center; }
+        th { background: #333; color: #00ffff; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h2>Camera Live Stream</h2>
+
+    <img src="http://192.168.1.100/stream" alt="wait for camera" style="width: 100px; margin-top: 20px;">
+    </div>
+    <div class="box">
+        <h3>Security System & IOT Automation </h3>
+        <div id="sky" class="horizon day-sky
+        "></div>
+        <p id="mode" style="font-weight: bold; margin: 10px 0;">DAY MODE</p>
+        <div id="alert" class="card safe">STATUS: SAFE</div>
+        <p>Distance: <span id="dist" style="color:#00ffff; font-weight:bold;">0 cm</span></p>
+        <hr>
+        <button id="btn-OPEN" class="btn" onclick="cmd('OPEN')">OPEN</button>
+        <button id="btn-CLOSE" class="btn" onclick="cmd('CLOSE')">CLOSE</button>
+    </div>
+
+    <div class="log-container">
+        <h3>System History Logs</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>Distance</th>
+                    <th>Mode</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="history-rows">
+                <tr><td colspan="4">Loading records...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        function update() {
+            fetch('api.php')
+                .then(res => res.json())
+                .then(data => {
+                    let live = data.live;
+                    document.getElementById('dist').innerText = parseFloat(live.distance).toFixed(1) + " cm";
+                    
+                    let b = document.getElementById('alert');
+                    b.className = "card " + live.status.toLowerCase();
+                    b.innerText = "STATUS: " + live.status;
+
+                    let sky = document.getElementById('sky');
+                    let txt = document.getElementById('mode');
+                    if (live.mode.toLowerCase() === 'night') {
+                        sky.className = "horizon night-sky";
+                        txt.innerText = "NIGHT MODE";
+                    } else {
+                        sky.className = "horizon day-sky";
+                        txt.innerText = "DAY MODE";
+                    }
+
+                    document.getElementById('btn-OPEN').classList.remove('active');
+                    document.getElementById('btn-CLOSE').classList.remove('active');
+                    if (live.gate_cmd === 'OPEN') {
+                        document.getElementById('btn-OPEN').classList.add('active');
+                    } else if (live.gate_cmd === 'CLOSE') {
+                        document.getElementById('btn-CLOSE').classList.add('active');
+                    }
+
+                    let rows = "";
+                    data.history.forEach(row => {
+                        rows += `<tr>
+                            <td>${row.created_at || '-'}</td>
+                            <td>${parseFloat(row.distance).toFixed(1)} cm</td>
+                            <td>${row.mode}</td>
+                            <td>${row.status}</td>
+                        </tr>`;
+                    });
+                    document.getElementById('history-rows').innerHTML = rows;
+                });
+        }
+
+        function cmd(c) {
+            fetch('api.php?set_command=' + c).then(() => update());
+        }
+
+        setInterval(update, 1000);
+        update();
+    </script>
+
+</body>
+</html>
